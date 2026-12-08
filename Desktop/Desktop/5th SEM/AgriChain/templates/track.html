@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriChain | Product Journey</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-content">
+        <div class="logo">🌱 AgriChain</div>
+        <h1>Product Journey</h1>
+        <p>Scan. Discover. Trust.</p>
+    </div>
+</header>
+
+<main class="container">
+    <section class="card">
+        <span class="eyebrow">PRODUCT TRACEABILITY</span>
+        <h2>🥬 Product Information</h2>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <strong>Product ID</strong>
+                <p>{{ product['product_id'] }}</p>
+            </div>
+
+            <div class="info-item">
+                <strong>Product Name</strong>
+                <p>{{ product['product_name'] }}</p>
+            </div>
+
+            <div class="info-item">
+                <strong>Farmer Name</strong>
+                <p>{{ product['farmer_name'] }}</p>
+            </div>
+
+            <div class="info-item">
+                <strong>Quantity</strong>
+                <p>{{ product['quantity'] }}</p>
+            </div>
+
+            <div class="info-item">
+                <strong>Harvest Date</strong>
+                <p>{{ product['harvest_date'] }}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <span class="eyebrow">FARM TO CUSTOMER</span>
+        <h2>🚚 Complete Product Journey</h2>
+
+        <div class="journey-line">
+            {% for item in journey %}
+            <div class="journey-item">
+                <div class="journey-number">{{ loop.index }}</div>
+                <div>
+                    <h3>{{ item['stage'] }}</h3>
+                    <p><strong>Person / Organization:</strong> {{ item['person_name'] or '-' }}</p>
+                    <p><strong>Location:</strong> {{ item['location'] or '-' }}</p>
+                    <p><strong>Notes:</strong> {{ item['notes'] or '-' }}</p>
+                    <small>{{ item['updated_at'] }}</small>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <p class="message success">
+            ✓ Product journey information retrieved from AgriChain.
+        </p>
+    </section>
+
+    <div class="center">
+        <a href="/customer" class="link-btn">Visit Customer Portal</a>
+    </div>
+</main>
+
+<footer>
+    <p>🌱 AgriChain — Connecting Farmers and Customers</p>
+</footer>
+
+</body>
+</html>

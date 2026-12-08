@@ -1,0 +1,416 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriChain | Farmer Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-content">
+        <div class="logo">🌱 AgriChain</div>
+        <h1>Farmer Dashboard</h1>
+        <p>From our farms to your homes — track every harvest.</p>
+        <nav>
+            <a class="active" href="/farmer">Farmer Portal</a>
+            <a href="/customer">Customer Portal</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="welcome">
+        <div>
+            <span class="eyebrow">FARM MANAGEMENT</span>
+            <h2>Welcome, Farmer! 👋</h2>
+            <p>Register your harvest and follow its journey to the customer.</p>
+        </div>
+        <div class="welcome-icon">🌾</div>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>📦</span>
+            <p>Total Products</p>
+            <h2 id="totalProducts">0</h2>
+        </div>
+        <div class="stat-card">
+            <span>🚚</span>
+            <p>In Supply Chain</p>
+            <h2 id="movingProducts">0</h2>
+        </div>
+        <div class="stat-card">
+            <span>🛒</span>
+            <p>Delivered</p>
+            <h2 id="deliveredProducts">0</h2>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">NEW HARVEST</span>
+                <h2>➕ Register a Product</h2>
+                <p>Add your agricultural product details below.</p>
+            </div>
+        </div>
+
+        <form id="productForm">
+            <div class="form-grid">
+                <div>
+                    <label>Farmer Name</label>
+                    <input id="farmerName" type="text" placeholder="Enter farmer name" required>
+                </div>
+
+                <div>
+                    <label>Product Name</label>
+                    <input id="productName" type="text" placeholder="Example: Tomatoes" required>
+                </div>
+
+                <div>
+                    <label>Quantity</label>
+                    <input id="quantity" type="text" placeholder="Example: 100 kg" required>
+                </div>
+
+                <div>
+                    <label>Harvest Date</label>
+                    <input id="harvestDate" type="date" required>
+                </div>
+            </div>
+
+            <button type="submit" class="primary-btn">🌱 Add Product & Generate QR</button>
+        </form>
+
+        <p id="addMessage" class="message"></p>
+        <div id="qrResult"></div>
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <span class="eyebrow">SUPPLY CHAIN</span>
+            <h2>🚚 Update Product Journey</h2>
+            <p>Record where your product moves next.</p>
+        </div>
+
+        <form id="journeyForm">
+            <div class="form-grid">
+                <div>
+                    <label>Product ID</label>
+                    <input id="updateProductId" type="text" placeholder="Example: AGR-12345678" required>
+                </div>
+
+                <div>
+                    <label>Journey Stage</label>
+                    <select id="stage" required>
+                        <option value="">Select stage</option>
+                        <option>Collection Center</option>
+                        <option>Distributor</option>
+                        <option>Retailer</option>
+                        <option>Customer</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Person / Organization</label>
+                    <input id="personName" type="text" placeholder="Enter name">
+                </div>
+
+                <div>
+                    <label>Location</label>
+                    <input id="location" type="text" placeholder="Enter location">
+                </div>
+            </div>
+
+            <label>Additional Notes</label>
+            <textarea id="notes" placeholder="Enter product condition or other details"></textarea>
+
+            <button type="submit" class="primary-btn">Update Product Journey</button>
+        </form>
+
+        <p id="journeyMessage" class="message"></p>
+    </section>
+
+    <section class="card">
+        <div class="products-heading">
+            <div>
+                <span class="eyebrow">YOUR HARVEST</span>
+                <h2>📦 My Products</h2>
+                <p>Manage your registered agricultural products.</p>
+            </div>
+
+            <div class="heading-actions">
+                <button type="button" class="refresh-btn" onclick="loadProducts()">↻ Refresh</button>
+                <button type="button" class="clear-btn" onclick="clearAllProducts()">Clear All</button>
+            </div>
+        </div>
+
+        <div id="productList" class="product-grid">
+            Loading products...
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <p>🌱 AgriChain — Connecting Farmers and Customers</p>
+</footer>
+
+<script>
+const productForm = document.getElementById("productForm");
+const journeyForm = document.getElementById("journeyForm");
+
+function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+
+// ADD PRODUCT
+productForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const data = {
+        farmerName: document.getElementById("farmerName").value.trim(),
+        productName: document.getElementById("productName").value.trim(),
+        quantity: document.getElementById("quantity").value.trim(),
+        harvestDate: document.getElementById("harvestDate").value
+    };
+
+    const message = document.getElementById("addMessage");
+    const qrResult = document.getElementById("qrResult");
+
+    message.textContent = "";
+    qrResult.innerHTML = "";
+
+    try {
+        const response = await fetch("/add_product", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error);
+
+        const id = result.product_id;
+
+        message.textContent = result.message + " Your Product ID is " + id;
+        message.className = "message success";
+
+        qrResult.innerHTML = `
+            <div class="qr-box">
+                <h3>🎉 Your Product QR Code is Ready!</h3>
+                <p>Customers can scan this QR code to view your product journey.</p>
+                <img src="/qr/${encodeURIComponent(id)}" alt="Product QR Code">
+                <h3>${safe(id)}</h3>
+                <a href="/track/${encodeURIComponent(id)}" target="_blank">
+                    Open Product Tracking Page
+                </a>
+                <button type="button" class="refresh-btn" onclick="window.print()">
+                    Print QR Code
+                </button>
+            </div>
+        `;
+
+        productForm.reset();
+        loadProducts();
+
+    } catch (error) {
+        message.textContent = error.message || "Unable to add product.";
+        message.className = "message error";
+    }
+});
+
+
+// UPDATE JOURNEY
+journeyForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const data = {
+        productId: document.getElementById("updateProductId").value.trim(),
+        stage: document.getElementById("stage").value,
+        personName: document.getElementById("personName").value.trim(),
+        location: document.getElementById("location").value.trim(),
+        notes: document.getElementById("notes").value.trim()
+    };
+
+    const message = document.getElementById("journeyMessage");
+
+    try {
+        const response = await fetch("/update_stage", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error);
+
+        message.textContent = result.message;
+        message.className = "message success";
+
+        journeyForm.reset();
+        loadProducts();
+
+    } catch (error) {
+        message.textContent = error.message || "Unable to update journey.";
+        message.className = "message error";
+    }
+});
+
+
+// LOAD PRODUCTS
+async function loadProducts() {
+    const list = document.getElementById("productList");
+    list.textContent = "Loading products...";
+
+    try {
+        const response = await fetch("/products");
+        const products = await response.json();
+
+        if (!response.ok) throw new Error("Unable to load products.");
+
+        document.getElementById("totalProducts").textContent = products.length;
+
+        document.getElementById("movingProducts").textContent =
+            products.filter(p => !["Customer"].includes(p.current_stage)).length;
+
+        document.getElementById("deliveredProducts").textContent =
+            products.filter(p => p.current_stage === "Customer").length;
+
+        if (products.length === 0) {
+            list.innerHTML = `
+                <div class="empty-state">
+                    <div>🌱</div>
+                    <h3>No Products Added Yet</h3>
+                    <p>Register your first agricultural product above.</p>
+                </div>
+            `;
+            return;
+        }
+
+        list.innerHTML = products.map(p => `
+            <div class="product-card">
+                <div class="product-icon">🥬</div>
+                <h3>${safe(p.product_name)}</h3>
+                <span class="status">${safe(p.current_stage || "Farm")}</span>
+                <p><strong>Product ID:</strong> ${safe(p.product_id)}</p>
+                <p><strong>Farmer:</strong> ${safe(p.farmer_name)}</p>
+                <p><strong>Quantity:</strong> ${safe(p.quantity)}</p>
+                <p><strong>Harvest:</strong> ${safe(p.harvest_date)}</p>
+
+                <img class="card-qr"
+                     src="/qr/${encodeURIComponent(p.product_id)}"
+                     alt="Product QR code">
+
+                <div class="product-actions">
+                    <a href="/track/${encodeURIComponent(p.product_id)}" target="_blank">
+                        View Journey
+                    </a>
+                    <button type="button"
+                        class="use-btn"
+                        data-use="${safe(p.product_id)}">
+                        Use ID
+                    </button>
+                    <button type="button"
+                        class="delete-btn"
+                        data-delete="${safe(p.product_id)}">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        list.querySelectorAll("[data-use]").forEach(button => {
+            button.addEventListener("click", () => {
+                document.getElementById("updateProductId").value =
+                    button.dataset.use;
+
+                document.getElementById("updateProductId").scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+            });
+        });
+
+        list.querySelectorAll("[data-delete]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const id = button.dataset.delete;
+
+                if (!confirm("Delete this product and its complete tracking history?")) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        "/delete_product/" + encodeURIComponent(id),
+                        {method: "DELETE"}
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok) throw new Error(result.error);
+
+                    alert(result.message);
+                    loadProducts();
+
+                } catch (error) {
+                    alert(error.message);
+                }
+            });
+        });
+
+    } catch (error) {
+        list.textContent = error.message;
+    }
+}
+
+
+// CLEAR ALL PRODUCTS
+async function clearAllProducts() {
+    const confirmed = confirm(
+        "WARNING: This will permanently delete ALL products and their tracking histories. Continue?"
+    );
+
+    if (!confirmed) return;
+
+    const secondConfirm = confirm(
+        "Are you absolutely sure? This action cannot be undone."
+    );
+
+    if (!secondConfirm) return;
+
+    try {
+        const response = await fetch("/clear_all", {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error);
+
+        alert(result.message);
+        document.getElementById("qrResult").innerHTML = "";
+        loadProducts();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>

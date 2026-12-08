@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriChain | Customer Portal</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-content">
+        <div class="logo">🌱 AgriChain</div>
+        <h1>Customer Portal</h1>
+        <p>Know your food. Trust your farmer.</p>
+        <nav>
+            <a href="/farmer">Farmer Portal</a>
+            <a class="active" href="/customer">Customer Portal</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <section class="welcome">
+        <div>
+            <span class="eyebrow">FOOD TRANSPARENCY</span>
+            <h2>Welcome, Customer! 🛒</h2>
+            <p>Discover where your agricultural products come from.</p>
+        </div>
+        <div class="welcome-icon">🥗</div>
+    </section>
+
+    <section class="card search-card">
+        <span class="eyebrow">PRODUCT VERIFICATION</span>
+        <h2>🔍 Track Your Product</h2>
+        <p>Enter the Product ID printed on your product or scan its QR code using your mobile camera.</p>
+
+        <form id="searchForm">
+            <input
+                id="productId"
+                type="text"
+                placeholder="Enter Product ID e.g. AGR-12345678"
+                required
+            >
+            <button type="submit" class="primary-btn">Track Product</button>
+        </form>
+
+        <p id="message" class="message"></p>
+    </section>
+
+    <section id="result" class="card" hidden>
+        <span class="eyebrow">VERIFIED PRODUCT DETAILS</span>
+        <h2>📦 Product Information</h2>
+        <div id="productInfo"></div>
+
+        <h2 class="journey-title">🚚 Product Journey</h2>
+        <div id="journeyInfo"></div>
+    </section>
+</main>
+
+<footer>
+    <p>🌱 AgriChain — Connecting Farmers and Customers</p>
+</footer>
+
+<script>
+function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+document.getElementById("searchForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const id = document.getElementById("productId").value.trim();
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+
+    message.textContent = "Searching for your product...";
+    message.className = "message";
+    result.hidden = true;
+
+    try {
+        const response = await fetch(
+            "/product/" + encodeURIComponent(id)
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error);
+
+        const p = data.product;
+
+        document.getElementById("productInfo").innerHTML = `
+            <div class="info-grid">
+                <div class="info-item"><strong>Product ID</strong><p>${safe(p.product_id)}</p></div>
+                <div class="info-item"><strong>Product Name</strong><p>${safe(p.product_name)}</p></div>
+                <div class="info-item"><strong>Farmer Name</strong><p>${safe(p.farmer_name)}</p></div>
+                <div class="info-item"><strong>Quantity</strong><p>${safe(p.quantity)}</p></div>
+                <div class="info-item"><strong>Harvest Date</strong><p>${safe(p.harvest_date)}</p></div>
+            </div>
+        `;
+
+        document.getElementById("journeyInfo").innerHTML =
+            data.journey.map((item, index) => `
+                <div class="journey-item">
+                    <div class="journey-number">${index + 1}</div>
+                    <div>
+                        <h3>${safe(item.stage)}</h3>
+                        <p><strong>Person / Organization:</strong> ${safe(item.person_name || "-")}</p>
+                        <p><strong>Location:</strong> ${safe(item.location || "-")}</p>
+                        <p><strong>Notes:</strong> ${safe(item.notes || "-")}</p>
+                        <small>${safe(item.updated_at)}</small>
+                    </div>
+                </div>
+            `).join("");
+
+        message.textContent = "✓ Product information found!";
+        message.className = "message success";
+        result.hidden = false;
+
+    } catch (error) {
+        message.textContent = error.message || "Unable to find product.";
+        message.className = "message error";
+    }
+});
+</script>
+
+</body>
+</html>
