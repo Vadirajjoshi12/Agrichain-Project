@@ -275,7 +275,7 @@ def generate_qr(product_id):
         return jsonify({"error": "Product not found."}), 404
 
     # Uses the address through which the farmer opened this website.
-    tracking_url = "http://192.168.1.5:5001/track/" + product_id
+    tracking_url = "https://agrichain-project.onrender.com/track/" + product_id
 
     qr = qrcode.make(tracking_url)
 
