@@ -325,11 +325,15 @@ def clear_all():
     return jsonify({"message": "All products and tracking records have been cleared."})
 
 
+
 # ---------------- START APPLICATION ----------------
 
-if __name__ == "__main__":
-    init_db()
+# Initialize database for both local execution and Render
+init_db()
 
-    # Open the site through your laptop's network IP
-    # when you want to scan QR codes with another phone.
-    app.run(host="0.0.0.0", port=5001, debug=True)
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5001)),
+        debug=False
+    )
